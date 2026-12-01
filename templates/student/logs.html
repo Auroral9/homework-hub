@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}操作日志 · 作业提交系统{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>我的操作日志</h1><p class="sub">记录本账号的登录、提交、下载、删除等操作，便于核对</p></div></div>
+{% set labels = {'login': '登录', 'logout': '退出', 'set_password': '首次设置密码',
+  'submit_assignment': '提交作业', 'delete_submission': '删除提交', 'download_own': '下载核对'} %}
+<section class="card">
+  {% if logs %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr></thead>
+    <tbody>
+      {% for l in logs %}
+      <tr>
+        <td class="mono">{{ l['created_at'] }}</td>
+        <td><span class="chip">{{ labels.get(l['action'], l['action']) }}</span></td>
+        <td>{{ l['detail'] or '-' }}</td>
+        <td class="mono small">{{ l['ip'] or '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <p class="muted">暂无日志。</p>
+  {% endif %}
+</section>
+{% endblock %}

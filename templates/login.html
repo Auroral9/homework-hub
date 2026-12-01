@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}登录 · 作业提交系统{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <div class="auth-copy">
+    <h1>让每一次作业提交都有据可查</h1>
+    <p>学生提交后立即获得回执，教师按班级一键核对，文件按统一规则命名归档，避免漏交、重复下载和命名混乱。</p>
+    <ul>
+      <li>提交成功实时反馈，可下载核对</li>
+      <li>教师按班级导出提交记录与未提交名单</li>
+      <li>自动命名、自动归档、操作全程留痕</li>
+    </ul>
+  </div>
+  <div class="auth-card card">
+    <h2>账号登录</h2>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+    {% endwith %}
+    <form method="post" action="{{ url_for('login_post') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label>学号 / 工号
+        <input name="login_id" autocomplete="username" required autofocus>
+      </label>
+      <label>密码
+        <input type="password" name="password" autocomplete="current-password" placeholder="首次登录可留空，下一步设置">
+      </label>
+      <button class="btn primary block" type="submit">登录</button>
+    </form>
+    <p class="hint">学生账号由教师导入，初始无密码；首次登录时进入设置密码流程。教师账号由管理员在 <code>data/app.db</code> 中创建。</p>
+  </div>
+</div>
+{% endblock %}

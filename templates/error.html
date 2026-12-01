@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · 作业提交系统{% endblock %}
+{% block content %}
+<div class="empty card center">
+  <h1>{{ code }}</h1>
+  <p class="sub">{{ message }}</p>
+  <a class="btn primary" href="{{ url_for('login') }}">返回首页</a>
+</div>
+{% endblock %}

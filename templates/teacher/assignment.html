@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ assignment['title'] }} · 作业提交系统{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('teacher_home') }}">班级与作业</a> / <a href="{{ url_for('teacher_class', cid=assignment['class_id']) }}">{{ assignment['class_name'] }}</a> / {{ assignment['title'] }}</p>
+
+<div class="page-head">
+  <div>
+    <h1>{{ assignment['title'] }}</h1>
+    <p class="sub">截止 {{ assignment['deadline'] }} · 单文件 ≤ {{ assignment['max_size_mb'] }} MB · 允许 {{ assignment['allowed_ext'].replace(',', ' / ') }}
+      {% if assignment['allow_late'] %} · 允许迟交{% endif %}</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="{{ url_for('export_assignment', aid=assignment['id'], kind='records') }}">导出提交记录</a>
+    <a class="btn" href="{{ url_for('export_assignment', aid=assignment['id'], kind='missing') }}">导出未提交名单</a>
+  </div>
+</div>
+
+<div class="stat-row">
+  <div class="card stat"><span>应交</span><strong>{{ total }}</strong><p>班级在册学生</p></div>
+  <div class="card stat"><span>已交</span><strong>{{ submissions|length }}</strong><p>当前有效提交</p></div>
+  <div class="card stat warn"><span>未交</span><strong>{{ total - submissions|length }}</strong><p>含已删除待重交</p></div>
+  <div class="card stat"><span>未下载</span><strong>{{ pending_download }}</strong><p>教师尚未下载</p></div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h2>提交记录</h2>
+    <div class="row-actions">
+      <a class="btn primary" href="{{ url_for('bundle', aid=assignment['id'], scope='new') }}">打包下载未下载的（{{ pending_download }}）</a>
+      <a class="btn ghost" href="{{ url_for('bundle', aid=assignment['id'], scope='all') }}"
+         onclick="return confirm('将打包全部有效提交，可能包含已下载文件。继续？');">打包全部</a>
+    </div>
+  </div>
+  <p class="hint">下载动作会更新“下载状态”，避免同一份作业被反复下载与重复批改。文件保存于 <code>storage/{{ assignment['class_code'] }}/{{ assignment['folder_name'] }}/</code>。</p>
+  {% if submissions %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>学号</th><th>姓名</th><th>版本</th><th>存储文件名</th><th>大小(KB)</th><th>提交时间</th><th>下载状态</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for s in submissions %}
+      <tr>
+        <td class="mono">{{ s['login_id'] }}</td>
+        <td>{{ s['name'] }}</td>
+        <td>v{{ s['version'] }}</td>
+        <td><code>{{ s['stored_name'] }}</code></td>
+        <td>{{ '%.1f'|format(s['size'] / 1024) }}</td>
+        <td>{{ s['created_at'] }}</td>
+        <td>
+          {% if s['last_downloaded_at'] %}
+            <span class="status neutral">已下载 {{ s['download_count'] }} 次</span>
+            <small class="muted">{{ s['last_downloaded_at'] }}</small>
+          {% else %}
+            <span class="status ok">未下载</span>
+          {% endif %}
+        </td>
+        <td><a class="link" href="{{ url_for('teacher_download', sid=s['id']) }}">下载</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <p class="muted">暂无有效提交。</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>未提交名单</h2><span class="muted">{{ missing|length }} 人</span></div>
+  {% if missing %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>学号</th><th>姓名</th><th>状态</th></tr></thead>
+    <tbody>
+      {% for m in missing %}
+      <tr>
+        <td class="mono">{{ m['login_id'] }}</td>
+        <td>{{ m['name'] }}</td>
+        <td>
+          {% if m['deleted_at'] %}<span class="status closed">已删除，待重新提交</span>
+          {% else %}<span class="status closed">未提交</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">如需催交，可导出名单后按学号联系；学生重新提交后本页与导出结果会自动更新。</p>
+  {% else %}
+    <div class="result ok"><div class="result-icon">✓</div><div><strong>全员已提交</strong><p>当前名单无缺交学生。</p></div></div>
+  {% endif %}
+</section>
+{% endblock %}

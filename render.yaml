@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: homework-hub
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: sh start.sh
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: HOMEWORK_DATA_DIR
+        value: /var/data
+      - key: HOMEWORK_STORAGE_DIR
+        value: /var/data/storage
+    disk:
+      name: homework-data
+      mountPath: /var/data
+      sizeGB: 1

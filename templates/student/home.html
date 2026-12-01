@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}我的作业 · 作业提交系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>我的作业</h1>
+    <p class="sub">
+      {% if klass %}{{ klass['name'] }}（{{ klass['code'] }}）{% else %}尚未加入班级，请联系教师{% endif %}
+      · 学号 {{ user['login_id'] }}
+    </p>
+  </div>
+</div>
+
+{% if not assignments %}
+  <div class="empty card">当前没有布置给本班的作业。</div>
+{% else %}
+<div class="assignment-grid">
+  {% for a in assignments %}
+  <article class="card assignment-card">
+    <div class="card-top">
+      <span class="tag">{{ a['class_name'] }}</span>
+      {% if a['submission_id'] %}
+        <span class="status ok">已提交</span>
+      {% elif a['deadline'] < current[:16] %}
+        <span class="status closed">已截止 · 未提交</span>
+      {% else %}
+        <span class="status pending">待提交</span>
+      {% endif %}
+    </div>
+    <h3>{{ a['title'] }}</h3>
+    <p class="meta">截止 {{ a['deadline'] }}{% if a['allow_late'] %} · 允许迟交{% endif %}</p>
+    {% if a['submission_id'] %}
+      <p class="receipt-line">回执 {{ a['receipt_no'] }} · 第 {{ a['version'] }} 版 · {{ a['submitted_at'] }}</p>
+    {% else %}
+      <p class="receipt-line muted">提交后自动重命名并生成回执</p>
+    {% endif %}
+    <div class="card-actions">
+      <a class="btn primary" href="{{ url_for('student_assignment', aid=a['id']) }}">
+        {{ '查看提交' if a['submission_id'] else '提交作业' }}
+      </a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}班级与作业 · 作业提交系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>班级与作业</h1>
+    <p class="sub">{{ user['name'] }} 老师，共 {{ classes|length }} 个班级、{{ assignments|length }} 项作业</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="{{ url_for('teacher_logs') }}">查看操作日志</a>
+  </div>
+</div>
+
+<div class="split">
+  <section class="card">
+    <h2>新建班级</h2>
+    <form method="post" action="{{ url_for('create_class') }}" class="inline-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label>班级名称
+        <input name="name" placeholder="如：软件工程 2301 班" required maxlength="40">
+      </label>
+      <label>班级代码
+        <input name="code" placeholder="如：SE2301" required maxlength="20" pattern="[A-Za-z0-9_-]{2,20}">
+      </label>
+      <button class="btn primary" type="submit">创建</button>
+    </form>
+    <p class="hint">班级代码用于生成文件目录与导出文件前缀，创建后不可重复。</p>
+  </section>
+
+  <section class="card">
+    <h2>班级列表</h2>
+    {% if classes %}
+    <div class="class-list">
+      {% for c in classes %}
+      <a class="class-item" href="{{ url_for('teacher_class', cid=c['id']) }}">
+        <span class="class-name">{{ c['name'] }}</span>
+        <span class="class-code">{{ c['code'] }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+      <p class="muted">还没有班级，先创建一个。</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h2>作业总览</h2>
+  </div>
+  {% if assignments %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>作业</th><th>班级</th><th>截止时间</th><th>提交情况</th><th>保存目录</th><th></th></tr></thead>
+    <tbody>
+      {% for a in assignments %}
+      <tr>
+        <td><strong>{{ a['title'] }}</strong></td>
+        <td>{{ a['class_name'] }}</td>
+        <td>{{ a['deadline'] }}</td>
+        <td><span class="progress">{{ a['submitted'] }} / {{ a['total'] }}</span></td>
+        <td><code>storage/{{ a['class_code'] }}/{{ a['folder_name'] }}/</code></td>
+        <td><a class="link" href="{{ url_for('teacher_assignment', aid=a['id']) }}">查看</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <p class="muted">进入班级后可发布作业。</p>
+  {% endif %}
+</section>
+{% endblock %}

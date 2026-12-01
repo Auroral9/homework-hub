@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}操作日志 · 作业提交系统{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>操作日志</h1><p class="sub">记录本班学生与本账号的关键操作，按时间倒序，最多展示 300 条</p></div></div>
+{% set labels = {'login': '登录', 'logout': '退出', 'set_password': '首次设置密码', 'reset_password': '重置密码',
+  'create_class': '新建班级', 'import_students': '导入名单', 'create_assignment': '发布作业',
+  'submit_assignment': '提交作业', 'delete_submission': '删除提交', 'download_submission': '下载作业',
+  'download_bundle': '打包下载', 'export_records': '导出提交记录', 'export_missing': '导出未提交名单',
+  'download_own': '学生下载核对'} %}
+<section class="card">
+  {% if logs %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>详情</th><th>IP</th></tr></thead>
+    <tbody>
+      {% for l in logs %}
+      <tr>
+        <td class="mono">{{ l['created_at'] }}</td>
+        <td>{{ l['actor_name'] or '访客' }}{% if l['actor_login'] %} · {{ l['actor_login'] }}{% endif %}{% if l['actor_role'] == 'guest' %}（未登录访问）{% endif %}</td>
+        <td><span class="chip">{{ labels.get(l['action'], l['action']) }}</span></td>
+        <td>{{ l['detail'] or '-' }}</td>
+        <td class="mono small">{{ l['ip'] or '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <p class="muted">暂无日志。</p>
+  {% endif %}
+</section>
+{% endblock %}

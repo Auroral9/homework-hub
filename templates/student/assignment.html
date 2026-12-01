@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ assignment['title'] }} · 作业提交系统{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('student_home') }}">我的作业</a> / {{ assignment['title'] }}</p>
+
+<div class="page-head">
+  <div>
+    <h1>{{ assignment['title'] }}</h1>
+    <p class="sub">{{ assignment['class_name'] }}（{{ assignment['class_code'] }}） · 截止 {{ assignment['deadline'] }}
+      {% if assignment['allow_late'] %} · 允许迟交{% endif %}</p>
+  </div>
+</div>
+
+<div class="split">
+  <section class="card detail">
+    <h2>作业要求</h2>
+    <p class="pre">{{ assignment['description'] }}</p>
+    <h3>提交限制</h3>
+    <ul class="tight">
+      <li>允许类型：{{ assignment['allowed_ext'].replace(',', ' / ') }}</li>
+      <li>单文件大小：不超过 {{ assignment['max_size_mb'] }} MB</li>
+      <li>命名规则：<code>{{ assignment['naming_rule'] }}</code>，上传后系统自动重命名</li>
+      <li>保存目录：<code>storage/{{ assignment['class_code'] }}/{{ assignment['folder_name'] }}/</code></li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>提交状态</h2>
+    {% if submission %}
+      <div class="result ok">
+        <div class="result-icon">✓</div>
+        <div>
+          <strong>提交成功</strong>
+          <p>已保存到服务器指定目录，可下载核对。</p>
+        </div>
+      </div>
+      <dl class="kv">
+        <dt>回执号</dt><dd>{{ submission['receipt_no'] }}</dd>
+        <dt>存储文件名</dt><dd><code>{{ submission['stored_name'] }}</code></dd>
+        <dt>原始文件名</dt><dd>{{ submission['original_name'] }}</dd>
+        <dt>版本</dt><dd>第 {{ submission['version'] }} 版</dd>
+        <dt>大小</dt><dd>{{ '%.1f'|format(submission['size'] / 1024) }} KB</dd>
+        <dt>提交时间</dt><dd>{{ submission['created_at'] }}</dd>
+        <dt>SHA256</dt><dd><code class="hash">{{ submission['sha256'][:24] }}…</code></dd>
+      </dl>
+      <div class="row-actions">
+        <a class="btn" href="{{ url_for('student_download', sid=submission['id']) }}">下载核对</a>
+        <form method="post" action="{{ url_for('delete_submission', sid=submission['id']) }}"
+              onsubmit="return confirm('确认删除本次提交？删除后文件移入回收目录，操作会记入日志。');">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn danger" type="submit">删除本次提交</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="result waiting">
+        <div class="result-icon">!</div>
+        <div>
+          <strong>尚未提交</strong>
+          <p>{% if assignment['deadline'] < current[:16] %}已超过截止时间{% if not assignment['allow_late'] %}，当前不可提交{% endif %}{% else %}请在截止前上传作业文件{% endif %}</p>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if can_submit %}
+    <form method="post" action="{{ url_for('submit', aid=assignment['id']) }}" enctype="multipart/form-data" class="upload-box">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="file-label">
+        <span>选择作业文件</span>
+        <input type="file" name="file" required accept="{% for e in ext_list %}.{{ e }}{% if not loop.last %},{% endif %}{% endfor %}">
+      </label>
+      <p class="hint">允许 {{ assignment['allowed_ext'].replace(',', '、') }}，单文件 ≤ {{ assignment['max_size_mb'] }} MB。再次提交将生成新版本，旧版保留在历史目录。</p>
+      <button class="btn primary" type="submit">{{ '重新提交（生成新版本）' if submission else '提交作业' }}</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+{% if history or deleted %}
+<section class="card">
+  <h2>提交历史</h2>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>版本</th><th>存储文件名</th><th>大小(KB)</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for h in history %}
+      <tr>
+        <td>v{{ h['version'] }}</td>
+        <td><code>{{ h['stored_name'] }}</code></td>
+        <td>{{ '%.1f'|format(h['size'] / 1024) }}</td>
+        <td>{{ h['created_at'] }}</td>
+        <td><span class="status neutral">历史版本</span></td>
+        <td><a class="link" href="{{ url_for('student_download', sid=h['id']) }}">下载核对</a></td>
+      </tr>
+      {% endfor %}
+      {% for d in deleted %}
+      <tr class="dim">
+        <td>v{{ d['version'] }}</td>
+        <td><code>{{ d['stored_name'] }}</code></td>
+        <td>{{ '%.1f'|format(d['size'] / 1024) }}</td>
+        <td>{{ d['created_at'] }}</td>
+        <td><span class="status closed">已删除</span> {{ d['deleted_at'] }}</td>
+        <td>—</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

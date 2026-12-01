@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}发布作业 · {{ klass['name'] }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('teacher_home') }}">班级与作业</a> / <a href="{{ url_for('teacher_class', cid=klass['id']) }}">{{ klass['name'] }}</a> / 发布作业</p>
+
+<div class="page-head">
+  <div><h1>发布作业</h1><p class="sub">{{ klass['name'] }}（{{ klass['code'] }}）</p></div>
+</div>
+
+<form method="post" class="card form-card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="grid-2">
+    <label>作业标题
+      <input name="title" required maxlength="60" placeholder="如：第二次课程项目报告">
+    </label>
+    <label>截止时间
+      <input type="datetime-local" name="deadline" required>
+    </label>
+  </div>
+
+  <label>作业要求
+    <textarea name="description" rows="5" required placeholder="说明提交内容、格式要求、评分要点等"></textarea>
+  </label>
+
+  <fieldset>
+    <legend>允许的文件类型</legend>
+    <div class="ext-grid">
+      {% for e in allowed_ext %}
+      <label class="check"><input type="checkbox" name="allowed_ext" value="{{ e }}" {% if e in ['pdf','docx','zip'] %}checked{% endif %}> .{{ e }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="grid-3">
+    <label>单文件上限（MB）
+      <input type="number" name="max_size_mb" min="1" max="100" value="20" required>
+    </label>
+    <label>保存文件夹（可空）
+      <input name="folder_name" maxlength="60" placeholder="默认使用作业标题">
+    </label>
+    <label class="check-line">
+      <input type="checkbox" name="allow_late"> 允许截止后迟交
+    </label>
+  </div>
+
+  <label>自动命名规则
+    <input name="naming_rule" id="rule" value="{{ default_rule }}" required>
+  </label>
+  <p class="hint">
+    可用占位符：{code} 班级代码、{class} 班级名称、{sid} 学号、{name} 姓名、{title} 作业标题、{version} 版本号、{date} 日期、{time} 时刻、{ext} 扩展名。
+    规则必须包含 {sid} 或 {name}；未写 {ext} 时系统自动补全扩展名。
+  </p>
+  <div class="preview"><span>命名预览</span><code id="preview"></code></div>
+
+  <div class="row-actions end">
+    <a class="btn ghost" href="{{ url_for('teacher_class', cid=klass['id']) }}">取消</a>
+    <button class="btn primary" type="submit">发布作业</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const rule = document.getElementById('rule');
+const preview = document.getElementById('preview');
+const values = {code: 'SE2301', class: '软件工程2301班', sid: '20230101', name: '张三',
+                title: '第二次课程项目报告', version: '1', date: '20261201', time: '103000', ext: '.pdf'};
+function render() {
+  let text = rule.value;
+  for (const [key, value] of Object.entries(values)) {
+    text = text.split('{' + key + '}').join(value);
+  }
+  preview.textContent = text;
+}
+rule.addEventListener('input', render);
+render();
+</script>
+{% endblock %}
