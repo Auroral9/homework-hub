@@ -21,6 +21,7 @@
         <a href="{{ url_for('student_home') }}">我的作业</a>
         <a href="{{ url_for('student_logs') }}">操作日志</a>
       {% endif %}
+      <a href="{{ url_for('change_password') }}">修改密码</a>
       <span class="who">{{ user['name'] }} · {{ '教师' if user['role'] == 'teacher' else '学生' }}</span>
       <a class="ghost" href="{{ url_for('logout') }}">退出</a>
     </nav>

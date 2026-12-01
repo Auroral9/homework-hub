@@ -779,6 +779,36 @@ def delete_submission(sid):
     return redirect(url_for("student_assignment", aid=row["assignment_id"]))
 
 
+@app.route("/account/password", methods=["GET", "POST"])
+@login_required()
+def change_password():
+    if request.method == "POST":
+        old = request.form.get("old_password", "")
+        new = request.form.get("new_password", "")
+        confirm = request.form.get("confirm_password", "")
+        error = None
+        if not g.user["password_hash"] or not check_password_hash(g.user["password_hash"], old):
+            error = "当前密码不正确"
+        elif pwd_error(new):
+            error = pwd_error(new)
+        elif new != confirm:
+            error = "两次输入的新密码不一致"
+        elif new == old:
+            error = "新密码不能与当前密码相同"
+        if error:
+            flash(error, "err")
+        else:
+            conn = connect()
+            conn.execute("UPDATE users SET password_hash = ?, must_set_password = 0 WHERE id = ?",
+                         (generate_password_hash(new), g.user["id"]))
+            conn.commit()
+            conn.close()
+            log("change_password", "user", g.user["id"], f"{g.user['login_id']} 修改密码")
+            flash("密码已更新，下次登录请使用新密码", "ok")
+            return redirect(url_for("teacher_home" if g.user["role"] == "teacher" else "student_home"))
+    return render_template("change_password.html")
+
+
 @app.get("/student/logs")
 @login_required("student")
 def student_logs():
